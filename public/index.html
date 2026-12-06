@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Campus · PSU Lingayen Campus</title>
+<meta name="description" content="Report campus problems in seconds and track every step until they are fixed.">
+<link rel="icon" href="/smart-campus-icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+<div class="uni-bar">Pangasinan State University <b>·</b> <b>Lingayen Campus</b></div>
+<nav><div class="wrap">
+  <a class="brand" href="/"><img src="/smart-campus-icon.svg" alt=""><span>Smart<b>Campus</b></span></a>
+  <div><a class="link" href="#report">Report</a><a class="link" href="#track">Track</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="uni"><small>SERVICE DESK FOR</small><strong>Pangasinan State University</strong><span>Lingayen Campus</span></div>
+    <h1>Campus problems, <span>fixed faster.</span></h1>
+    <p>Report broken Wi-Fi, faulty lights or a mess in seconds, then follow every step until it is resolved.</p>
+    <div class="cta"><a class="btn amber" href="#report">Report a problem</a><a class="btn ghost" href="#track">Track a request</a></div>
+  </div>
+  <div class="hero-card" aria-hidden="true">
+    <div class="top"><span><span class="id">SC-4821</span> <span class="meta">IT support</span></span><span class="badge" style="color:var(--s2)">In progress</span></div>
+    <p style="margin:8px 0 2px">Wi-Fi keeps dropping in the library.</p>
+    <div class="meta">Library, 2nd floor · High priority</div>
+    <div class="track"><div class="on">Submitted</div><div class="on">Assigned</div><div class="on">In progress</div><div>Resolved</div></div>
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <div class="eyebrow">How it works</div><h2>Four simple steps</h2>
+  <p class="lead">No more emails or queues. Tell us once and see exactly where your request stands.</p>
+  <div class="steps">
+    <div class="step"><i>1</i><b>Submit</b><span>Describe the issue and where it is.</span></div>
+    <div class="step"><i>2</i><b>Assigned</b><span>A team takes responsibility.</span></div>
+    <div class="step"><i>3</i><b>In progress</b><span>Work is under way.</span></div>
+    <div class="step"><i>✓</i><b>Resolved</b><span>Fixed and closed.</span></div>
+  </div>
+</div></section>
+
+<section class="alt" id="report"><div class="wrap">
+  <div class="eyebrow">Step 1</div><h2>Report a problem</h2>
+  <p class="lead">Choose a category, then tell us what is wrong. You will get a request ID to track it.</p>
+  <div class="cats" id="cats" role="group" aria-label="Category">
+    <button class="cat" data-c="Maintenance"><span>🛠️</span>Maintenance</button>
+    <button class="cat" data-c="IT support"><span>💻</span>IT support</button>
+    <button class="cat" data-c="Cleaning"><span>🧹</span>Cleaning</button>
+    <button class="cat" data-c="Security"><span>🛡️</span>Security</button>
+    <button class="cat" data-c="Library"><span>📚</span>Library</button>
+    <button class="cat" data-c="Other"><span>💬</span>Other</button>
+  </div>
+  <div class="panel"><div class="grid">
+    <div><label for="name">Your name</label><input id="name" autocomplete="name"></div>
+    <div><label for="email">Email (optional)</label><input id="email" type="email" autocomplete="email"></div>
+    <div><label for="loc">Building and room</label><input id="loc" placeholder="e.g. Science Block, Room 204"></div>
+    <div><label for="pri">Priority</label><select id="pri"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+    <div class="full"><label for="desc">What is wrong?</label><textarea id="desc" placeholder="Give a few details so the team can fix it quickly"></textarea></div>
+    <div class="full"><button class="btn" id="send">Submit request</button></div>
+  </div></div>
+</div></section>
+
+<section id="track"><div class="wrap">
+  <div class="eyebrow">Step 2</div><h2>Track a request</h2>
+  <p class="lead">Enter your request ID to see its progress. Requests sent from this device are listed automatically.</p>
+  <div class="panel"><div class="row"><input id="q" placeholder="Request ID, e.g. SC-4821" aria-label="Request ID"><button class="btn" id="find">Find request</button></div></div>
+  <div id="out"></div>
+</div></section>
+
+<footer><div class="wrap"><span><b>SmartCampus</b> · Pangasinan State University, Lingayen Campus</span><span>Need urgent help? Contact campus security directly.</span></div></footer>
+<div class="toast" id="toast" hidden></div>
+<script src="/common.js"></script>
+<script>
+const KEY = "sc.mine";
+let cat = "Maintenance";
+const mine = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]") } catch (e) { return [] } };
+function pick(c) { cat = c; document.querySelectorAll(".cat").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c)) }
+document.querySelectorAll(".cat").forEach(b => b.onclick = () => pick(b.dataset.c));
+pick(cat);
+async function show(ids, title) {
+  const rows = [];
+  for (const id of ids) { try { rows.push(await api("/api/requests/" + encodeURIComponent(id))) } catch (e) {} }
+  $("out").innerHTML = rows.length ? (title ? `<h3 class="sub">${title}</h3>` : "") + rows.map(r => card(r)).join("") : "";
+}
+$("send").onclick = async () => {
+  const v = k => $(k).value.trim();
+  if (!v("name") || !v("loc") || !v("desc")) return toast("Please add your name, location and a description.");
+  $("send").disabled = true;
+  try {
+    const { id } = await api("/api/requests", "POST", { name: v("name"), email: v("email"), category: cat, location: v("loc"), priority: $("pri").value, description: v("desc") });
+    try { localStorage.setItem(KEY, JSON.stringify([id, ...mine()])) } catch (e) {}
+    $("desc").value = ""; $("loc").value = "";
+    toast("Submitted! Your request ID is " + id);
+    await show(mine(), "My requests"); location.hash = "track";
+  } catch (e) { toast(e.message) }
+  $("send").disabled = false;
+};
+$("find").onclick = async () => {
+  const id = $("q").value.trim().toUpperCase(); if (!id) return show(mine(), "My requests");
+  try { const r = await api("/api/requests/" + encodeURIComponent(id)); $("out").innerHTML = card(r) } catch (e) { toast("No request found with that ID.") }
+};
+$("q").onkeydown = e => { if (e.key === "Enter") $("find").click() };
+show(mine(), "My requests");
+setInterval(() => { if (!$("q").value.trim()) show(mine(), "My requests") }, 15000);
+</script></body></html>
